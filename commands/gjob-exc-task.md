@@ -1,22 +1,25 @@
 ---
-description: 执行单个 g7b 任务：开始、实施、收尾，并用命令行创建工作日志。用法 /gjob-exc-task <任务号> [--verify]
-argument-hint: "<任务号> [--verify]"
+description: 执行单个 g7b 任务：开始、实施、收尾，并用命令行创建工作日志。后面直接写任务号，可附一句补充要求，如 /gjob-exc-task 1583 先只做后端部分；要验证时加 --verify
+argument-hint: "<任务号> [补充要求] [--verify]"
 allowed-tools: Bash(good7ob pm task get:*), Bash(good7ob pm task list:*), Bash(good7ob pm task update:*), Bash(good7ob pm activity post:*), Bash(good7ob question create:*), Bash(good7ob log save:*), Bash(good7ob log get:*), Bash(good7ob whoami:*)
 ---
 
 # gjob-exc-task
 
 用途：把一个 g7b 任务从开始做到收尾，并留下工作日志。
-参数：`$ARGUMENTS`，格式 `<任务号> [--verify]`。任务号是纯数字（`#1583` 写成 `1583`）。
-- **默认不做验证**。只有参数里带了 `--verify`，才执行第 4 步的验证。
+参数：`$ARGUMENTS` 是一段提示词，例如 `1583`、`任务 #1583`、`1583 先只做后端部分`。
+- 里面的**任务号**（纯数字，`#` 可有可无）是要执行的任务；其余文字是本次的**补充要求**，照着做，并在工作日志的备注里写明。
+- **默认不做验证**。只有提示词里带了 `--verify`，才执行第 4 步的验证；单靠文字里写「要验证」不算，需要验证请明确加 `--verify`。
 写平台：是（任务状态、动态备注、问题、工作日志）。依赖：`good7ob pm task`、`good7ob pm activity`、`good7ob question`、`good7ob log`；技能 `good7ob-platform-operations`、`agent-work-logging`（prd-0121 FP-3）。
 时间：开始与结束时间由采集 hook 记录（`trace.sh`），本命令与你都不要手填时间、不要估算耗时。
 
 ## 0. 检查参数
 
-从 `$ARGUMENTS` 里取出 `--verify`（有则记为「要验证」），剩下的去掉空白和开头的 `#` 后必须是正整数。
-为空或不是数字：说明用法，停止，不要猜任务号。给了多个任务号：说明批量请用 `/gjob-exc-pkg`，停止。
-出现其他不认识的参数：原样告诉使用者，停止，不要忽略。
+1. 从 `$ARGUMENTS` 里取出 `--verify`（有则记为「要验证」）。
+2. 在剩下的文字里找任务号：第一个出现的正整数（`#1583`、`任务 1583`、`1583` 都认）。没有任务号：说明用法（后面直接写任务号），停止，不要猜。
+3. 文字里出现**多个**不同的任务号，且看不出哪个是要执行的：列出来请使用者指明；要批量执行说明请用 `/gjob-exc-pkg`，停止。
+4. 任务号以外的文字是补充要求。补充要求和任务描述冲突、或会明显扩大任务范围时，按第 3 步的方式创建问题确认，不要自行取舍。
+5. 以 `--` 开头但不认识的选项：原样告诉使用者，停止，不要忽略。
 
 ## 1. 取任务（先读，不改）
 

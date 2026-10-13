@@ -1,20 +1,23 @@
 ---
-description: 生成执行报告：每个任务的开始、结束、耗时、概要、结果（只读）。用法 /gjob-rpt [today|week|<YYYY-MM-DD>|task <任务号>] [--file]
-argument-hint: "[today|week|<YYYY-MM-DD>|task <任务号>] [--file]"
+description: 生成执行报告：每个任务的开始、结束、耗时、概要、结果（只读）。后面直接写范围即可，如 /gjob-rpt、/gjob-rpt 本周、/gjob-rpt 10月12日、/gjob-rpt 任务 1583
+argument-hint: "[今天|本周|日期|任务 <任务号>] [--file]"
 allowed-tools: Bash(good7ob log list:*), Bash(good7ob log get:*), Bash(TZ=Asia/Tokyo date:*), Read, Glob
 ---
 
 # gjob-rpt
 
 用途：回看某段时间做了什么、花了多久，每个任务一行。只读，不修改平台上的任何数据。
-参数：`$ARGUMENTS`，格式 `[today|week|<YYYY-MM-DD>|task <任务号>] [--file]`，缺省为 `today`。
-- `today`：今天（日本时间）。`week`：含今天在内的最近 7 个日本时间日。`<YYYY-MM-DD>`：指定那一天。`task <任务号>`：某个任务的全部记录，不限日期。
+参数：`$ARGUMENTS` 是一段提示词，说明要看哪个范围，**什么都不写就是今天**。认这些说法（中英文都行）：
+- 今天 / `today`：今天（日本时间）。
+- 本周 / 这周 / 最近一周 / `week`：含今天在内的最近 7 个日本时间日。
+- 某一天：`2026-10-12`、`10月12日`、`昨天`。
+- 某个任务：`任务 1583`、`#1583`、`task 1583`，取这个任务的全部记录，不限日期。
 - `--file`：把报告同时写入 `.claude/gjob/report/<报告日期>.md`（用 Write 工具）；不带则只在对话里输出，不写文件。
 写平台：否。依赖：`good7ob log list`；本机采集目录 `.claude/trace/`（由 `trace.sh` 写入，prd-0121 FP-6）。
 
 ## 0. 检查参数
 
-- 不认识的参数、`task` 后面不是纯数字、日期格式不对：说明用法，停止，不要猜。
+- 看不出是哪个范围、日期无法确定（如只写了「上次」）：说明可以怎么写，停止，不要猜。同时给了日期和任务号：先问使用者要哪个。
 - 用 `TZ=Asia/Tokyo date +%F` 取今天的日本日期，所有日期都按日本时间（JST，UTC+9）算和显示。
 
 ## 1. 取平台工作日志
