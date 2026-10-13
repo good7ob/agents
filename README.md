@@ -18,6 +18,7 @@ good7ob 的 Claude Code 斜杠命令，统一以 `gjob-` 开头。**命令后面
 /gjob-merge 561 并部署
 /gjob-deploy 前端 管理端
 /gjob-prd 给 prd-0121 加一个创建问题的命令
+/gjob-checkpoint 1600 接口已合并，下一步写命令行
 ```
 
 ## 命令
@@ -34,6 +35,7 @@ good7ob 的 Claude Code 斜杠命令，统一以 `gjob-` 开头。**命令后面
 | [`/gjob-merge`](commands/gjob-merge.md) | 合并一个 PR；写「部署」才部署，并逐项核对部署真的生效 | PR 号，可加「并部署」 |
 | [`/gjob-deploy`](commands/gjob-deploy.md) | 部署 dev 并逐项核对生效 | 部署哪个：后端、前端、管理端、帮助文档 |
 | [`/gjob-prd`](commands/gjob-prd.md) | 新建或修改 PRD，同步编号、版本、索引、统计并自检（不提交） | 改哪份或新写什么，直接写要点 |
+| [`/gjob-checkpoint`](commands/gjob-checkpoint.md) | 把当前进展存成任务上的一条检查点，换会话、换人、隔几天都能接着做 | 任务号和补充说明，没有任务就写「无任务」 |
 
 计划中还没有的：`/gjob-exc-pkg`（执行任务包）、`/gjob-log`（补写工作日志）、`/gjob-clean`（清理已合并的工作区和分支）、`/gjob-trace`（核对采集有没有漏记）。
 
@@ -45,6 +47,7 @@ good7ob 的 Claude Code 斜杠命令，统一以 `gjob-` 开头。**命令后面
 - **时间不用你填**：开始和结束时间由采集 hook 记录，命令不估算耗时。
 - 项目可以写项目号，也可以写项目名；写项目名时如果有几个相近的，命令会让你选，不会猜。
 - **`/gjob-pr` 默认做本地验证**（本组织没有 CI）；前端不会运行带自动修复的 `npm run lint`，只检查改动的文件。
+- **`/gjob-checkpoint` 只保存进展，不是收尾**：写成任务上的一条 500 字内的动态（状态、完成、下一步、待决问题、现场），不改任务状态；内容只取可核实的（git、PR、未回答的问题、对话里真实做过的事），没验证的写「未验证」，没有新进展不重复写。
 - **`/gjob-merge` 和 `/gjob-deploy` 只做你明说的事**：不写「部署」就不部署；`/gjob-deploy` 不写部署哪个就不执行，绝不会无参数把三个环境一起部署。部署的是各仓库 **dev 分支**的最新提交。
 - **部署的核对不信脚本退出码**：逐项看流水线版本、ECS 滚动、运行中的镜像是否包含要部署的提交；前端和管理端只能确认到「流水线成功、地址能访问」，页面是否真的更新会如实写明未验证。
 
@@ -63,7 +66,7 @@ good7ob 的 Claude Code 斜杠命令，统一以 `gjob-` 开头。**命令后面
 
 - 命令行没有「任务依赖」命令，`/gjob-new-pkg` 只把「依赖：#任务号」写进子任务描述，**不会在平台上建立依赖关系**。
 - 平台工作日志经 MCP 写入的近期记录常没有开始时间和耗时，报告里显示「—」，不是 0。
-- 还没有在真实场景下完整跑过：`/gjob-exc-task`、`/gjob-new-task`、`/gjob-new-pkg`、`/gjob-new-ask`、`/gjob-pr`、`/gjob-merge`、`/gjob-deploy`、`/gjob-prd`；`/gjob-sync` 只有人类身份路径在 dev 实测过。`/gjob-merge`、`/gjob-deploy` 里「是否包含某个提交」的判断在真实仓库上验证过，部署流程本身没有被触发过。
+- 还没有在真实场景下完整跑过：`/gjob-exc-task`、`/gjob-new-task`、`/gjob-new-pkg`、`/gjob-new-ask`、`/gjob-pr`、`/gjob-merge`、`/gjob-deploy`、`/gjob-prd`、`/gjob-checkpoint`（读取和排版在真实数据上跑过，写入没有）；`/gjob-sync` 只有人类身份路径在 dev 实测过。`/gjob-merge`、`/gjob-deploy` 里「是否包含某个提交」的判断在真实仓库上验证过，部署流程本身没有被触发过。
 - `/gjob-merge` 与 `/gjob-deploy` 里有一段重复的部署核对规则，修改时两处都要改。
 
 ## 新增一个命令
