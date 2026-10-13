@@ -1,22 +1,22 @@
 ---
-description: 创建任务包：一个父任务（总跟踪）+ 若干子任务。先给方案，确认后才创建。用法 /gjob-new-pkg <项目号> <任务包标题> [--tag <标签>] [--from <文件>]
-argument-hint: "<项目号> <任务包标题> [--tag <标签>] [--from <文件>]"
-allowed-tools: Bash(good7ob pm task create:*), Bash(good7ob pm task get:*), Bash(good7ob pm task list:*), Bash(good7ob pm project get:*), Read
+description: 创建任务包：一个父任务（总跟踪）+ 若干子任务。先给方案，确认后才创建。后面直接写要做的事和子任务，如 /gjob-new-pkg good7ob 项目，front-admin 缺口补齐：1. 修登录 403（P0）2. 平台配置补 5 页（P1）
+argument-hint: "<在哪个项目、任务包名称，以及子任务清单；也可 --from <文件>>"
+allowed-tools: Bash(good7ob pm task create:*), Bash(good7ob pm task get:*), Bash(good7ob pm task list:*), Bash(good7ob pm project get:*), Bash(good7ob pm project list:*), Read
 ---
 
 # gjob-new-pkg
 
 用途：创建一个任务包。任务包 = 一个**父任务**（总跟踪）+ 若干**子任务**（用父任务号关联），例如 #1582 下的 #1583～#1593。
-参数：`$ARGUMENTS`，格式 `<项目号> <任务包标题> [--tag <标签>] [--from <文件>]`。
-- `--tag`：子任务标题的统一前缀，如 `ADMIN-GAP`，子任务标题写成 `[ADMIN-GAP-P0-1] ...`；缺省取标题里第一个方括号内的文字，没有就停止询问。
-- `--from <文件>`：子任务清单文件（Markdown，每行一个子任务，格式见第 2 步）。不带则用本次对话里使用者给出的清单。
+参数：`$ARGUMENTS` 是一段提示词：在哪个项目、任务包叫什么、包含哪些子任务（可以是编号列表，也可以是几句话）。选项是可选的简写：
+- `--tag <标签>`：子任务标题的统一前缀，如 `ADMIN-GAP`，子任务标题写成 `[ADMIN-GAP-P0-1] ...`；不写就取任务包标题里第一个方括号内的文字，还没有就自拟一个简短的英文标签并在方案里写明，让使用者确认。
+- `--from <文件>`：子任务清单文件（Markdown，每行一个子任务，格式见第 2 步）。
 写平台：是（创建多个任务）。依赖：`good7ob pm task`、`good7ob pm project`；技能 `good7ob-platform-operations`（prd-0121 FP-8）。
 创建出来的任务状态都是「未开始」，不会自动开始执行；执行用 `/gjob-exc-pkg <父任务号>`。
 
 ## 0. 检查参数
 
-- 必填：**项目号**（纯数字）和**任务包标题**。缺一个：说明用法，停止，不要猜项目。
-- 不认识的参数：原样告诉使用者，停止。不要传 `--owner-id`，不替使用者指定负责人。
+- 必填：**项目**（项目号，或项目名；项目名用 `good7ob pm project list` 按名称查找，找不到或有多个相近的就列出候选并停止，不要猜）和**任务包标题**。缺一个：说明还缺什么（并给一个例子），停止。
+- 以 `--` 开头但不认识的选项：原样告诉使用者，停止。不要传 `--owner-id`，不替使用者指定负责人。
 
 ## 1. 核对（只读）
 
@@ -27,7 +27,7 @@ allowed-tools: Bash(good7ob pm task create:*), Bash(good7ob pm task get:*), Bash
 
 ## 2. 子任务清单
 
-子任务**只来自使用者**：`--from` 文件，或本次对话里使用者列出的内容。每个子任务要素：
+子任务**只来自使用者**：提示词里写的、`--from` 文件、或本次对话里使用者列出的内容。提示词是几句话而不是列表时，按句子拆成子任务，**拆出来的每一项都要在方案里列出让使用者确认**。每个子任务要素：
 
 | 要素 | 说明 |
 |---|---|

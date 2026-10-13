@@ -1,20 +1,31 @@
 ---
-description: 创建一个 g7b 任务（可作为某任务的子任务）。用法 /gjob-new-task <项目号> <标题> [--parent <任务号>] [--priority high|medium|low] [--deadline YYYY-MM-DD] [--desc "<描述>"]
-argument-hint: "<项目号> <标题> [--parent <任务号>] [--priority high|medium|low] [--deadline YYYY-MM-DD] [--desc \"<描述>\"]"
-allowed-tools: Bash(good7ob pm task create:*), Bash(good7ob pm task get:*), Bash(good7ob pm task list:*), Bash(good7ob pm project get:*)
+description: 创建一个 g7b 任务（可作为某任务的子任务）。后面直接写要建什么，如 /gjob-new-task good7ob 项目里建个任务：补 front-admin 登录 403 的验证账号，优先级高
+argument-hint: "<在哪个项目、建什么任务，可带优先级、截止日期、父任务>"
+allowed-tools: Bash(good7ob pm task create:*), Bash(good7ob pm task get:*), Bash(good7ob pm task list:*), Bash(good7ob pm project get:*), Bash(good7ob pm project list:*)
 ---
 
 # gjob-new-task
 
 用途：在指定项目里创建一个任务，创建后回读核对。创建完成的任务状态为「未开始」，不会自动开始执行。
-参数：`$ARGUMENTS`。
+参数：`$ARGUMENTS` 是一段提示词，直接说要建什么任务。选项写法（`--parent`、`--priority`、`--deadline`、`--desc`）是可选的简写，不写也行。
 写平台：是（创建任务）。依赖：`good7ob pm task`、`good7ob pm project`；技能 `good7ob-platform-operations`（prd-0121 FP-8）。
 
 ## 0. 检查参数
 
-- 必填：**项目号**（纯数字）和**标题**。缺任何一个：说明用法，停止，**不要猜项目**。
-- `--priority` 只能是 `high`、`medium`、`low`，缺省 `medium`。`--deadline` 必须是 `YYYY-MM-DD`。`--parent` 必须是纯数字任务号。
-- 出现不认识的参数：原样告诉使用者，停止，不要忽略。
+从提示词里提取这些信息（有明确说法才提取，没说的不要猜）：
+
+| 信息 | 怎么认 | 缺省 |
+|---|---|---|
+| 项目 | 项目号（`项目 4`）或项目名（`good7ob 项目`） | 无，**必填**，不要猜 |
+| 标题 | 要建的任务名；提示词是一整段话时，提炼一个 60 字内的标题，原话放进描述 | 无，**必填** |
+| 优先级 | 高 / 中 / 低、`high`、`medium`、`low` | `medium` |
+| 截止日期 | `10月20日`、`2026-10-20`；相对说法（下周五）先换算成具体日期，并在汇报里写出换算结果 | 无 |
+| 父任务 | `作为 #1582 的子任务`、`--parent 1582` | 无 |
+| 描述 | 提示词里除标题外的说明 | 见第 3 步 |
+
+- 项目写的是项目名：运行 `good7ob pm project list` 按名称查找。找不到、或有多个同名/相近的：列出候选，停止，请使用者指明，不要猜。
+- **项目、标题缺任何一个**：说明还缺什么（并给一个例子），停止。
+- 以 `--` 开头但不认识的选项：原样告诉使用者，停止，不要忽略。
 - 不要传 `--owner-id`，不替使用者指定负责人。
 
 ## 1. 核对项目和父任务（只读）
@@ -51,7 +62,7 @@ good7ob pm task create --project-id <项目号> --name "<标题>" --description 
 
 ## 6. 汇报（中文）
 
-输出：任务号、名称、项目、父任务（无写「无」）、优先级、截止日期、状态、描述是否是使用者提供的（还是占位）、是否有疑似重复被你跳过。提示：要执行用 `/gjob-exc-task <任务号>`。
+输出：任务号、名称、项目、父任务（无写「无」）、优先级、截止日期、状态、描述是否是使用者提供的（还是占位）、是否有疑似重复被你跳过。**从提示词里提取出来的项目、标题、优先级、截止日期要逐项列出**，方便使用者发现理解错了；理解错了的话，说明任务号和怎么处理（本命令不删除、不修改任务）。提示：要执行用 `/gjob-exc-task <任务号>`。
 
 ## 规则
 
