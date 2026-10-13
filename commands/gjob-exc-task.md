@@ -1,0 +1,86 @@
+---
+description: 执行单个 g7b 任务：开始、实施、收尾，并用命令行创建工作日志。用法 /gjob-exc-task <任务号> [--verify]
+argument-hint: "<任务号> [--verify]"
+allowed-tools: Bash(good7ob pm task get:*), Bash(good7ob pm task list:*), Bash(good7ob pm task update:*), Bash(good7ob pm activity post:*), Bash(good7ob question create:*), Bash(good7ob log save:*), Bash(good7ob log get:*), Bash(good7ob whoami:*)
+---
+
+# gjob-exc-task
+
+用途：把一个 g7b 任务从开始做到收尾，并留下工作日志。
+参数：`$ARGUMENTS`，格式 `<任务号> [--verify]`。任务号是纯数字（`#1583` 写成 `1583`）。
+- **默认不做验证**。只有参数里带了 `--verify`，才执行第 4 步的验证。
+写平台：是（任务状态、动态备注、问题、工作日志）。依赖：`good7ob pm task`、`good7ob pm activity`、`good7ob question`、`good7ob log`；技能 `good7ob-platform-operations`、`agent-work-logging`（prd-0121 FP-3）。
+时间：开始与结束时间由采集 hook 记录（`trace.sh`），本命令与你都不要手填时间、不要估算耗时。
+
+## 0. 检查参数
+
+从 `$ARGUMENTS` 里取出 `--verify`（有则记为「要验证」），剩下的去掉空白和开头的 `#` 后必须是正整数。
+为空或不是数字：说明用法，停止，不要猜任务号。给了多个任务号：说明批量请用 `/gjob-exc-pkg`，停止。
+出现其他不认识的参数：原样告诉使用者，停止，不要忽略。
+
+## 1. 取任务（先读，不改）
+
+1. 运行 `good7ob pm task get <任务号> --json`。取不到、已删除、或报无权访问：如实报告，停止。
+2. 只看这些字段：`name`、`status`、`description`、`projectId`、`parentTaskId`、`executorType`。
+3. `description` 以回读结果为准；如果看起来被截断（句子在中间结束），按第 3 步的方式创建问题确认缺失的部分，不要补全。
+4. 状态已是 `completed` 或 `cancelled`：创建问题询问是否真的要重新执行（见第 3 步的创建方式），不要直接动手。
+5. 找子任务：运行 `good7ob pm task list <projectId> --json`，筛出 `parentTaskId` 等于本任务的。命令行看不到任务依赖关系，必须如实说明「依赖未核对」，不要假设没有依赖。
+
+## 2. 开始
+
+1. 运行 `good7ob pm task update <任务号> --status in_progress`。
+2. 写入没有报错不等于已落库：再运行 `good7ob pm task get <任务号> --json`，确认 `status` 确实是 `in_progress`。没变就停止并报告，不要继续后面的步骤。
+3. 开始时间由 hook 记录，这里不用写任何时间。
+
+## 3. 实施
+
+- 按 `description` 和关联的 PRD 规则点执行；做什么、不做什么以任务描述为准，不要扩大范围。
+- 开发类任务遵循仓库约定（`CLAUDE.md`）：先写测试再写实现；修 bug 要在改动处加 `// fix: #<编号> <链接>` 注释。
+- 涉及支付、权限、多租户核心、外部契约时，改走严格流程（`docs/development-workflow-strict.md`），先创建问题确认。
+- **中间有需要确认的内容，用命令行创建问题，不要在对话里直接问**：
+  1. 能选择的用选择题：`good7ob question create --title "<问题，200 字内>" --type choice --source ai --task <任务号> --project <projectId> --description "<背景，含已知事实和你的推荐>" --option "a=<选项一>|<说明>" --option "b=<选项二>|<说明>" --json`（至少 2 个选项）；开放式的用 `--type text`。
+  2. 默认负责人是任务的负责人；需要别人回答时才加 `--assignee <用户号>`。
+  3. 记下返回的问题编号，在汇报里写出来。
+  4. 然后判断：后面的工作依赖这个答案的，运行 `good7ob pm task update <任务号> --status blocked`，用 `good7ob pm activity post --task <任务号> --type NOTE --summary "等待问题 #<问题编号>：<一句话>"` 记录，停止，进入第 6 步的「未完成」分支；不依赖答案的部分可以先做完。
+  5. 不要替使用者回答问题，也不要因为没有回复就按自己的推荐继续。
+- 动手前发现信息不足、前置条件不成立：同样创建问题，不要硬做。
+
+## 4. 验证（只有带了 `--verify` 才做）
+
+- **没有 `--verify`：跳过本步，不运行任何测试或检查**，汇报里写「未验证（未指定 --verify）」。任务描述或验收条件里要求了验证时，也要在汇报和工作日志的备注里写明「任务要求验证，本次未验证」，但不因此阻止收尾。
+- 有 `--verify`：运行和改动对应的本地检查与测试，并给出真实结果（后端：`mvn test -Dtest=...`、`mvn checkstyle:check`；前端：`npm run lint`、`npm run test`、`npm run build`）。
+  - 测试类含 `@Nested` 时用 `类名*` 通配，否则可能一个都没跑；不要只比较失败数量，要核对具体失败的类和原因，区分既有失败和自己引入的失败。
+  - 有失败或没跑到的部分，如实写出来，不得宣称完成。
+  - 任务验收里含「真实环境验证」时，没有 dev 实测证据就不算完成。
+
+## 5. 收尾状态
+
+- **做完了**（带 `--verify` 时还要验证通过）：
+  1. 第 1 步找到的子任务里有未完成的，不得把本任务置为完成。
+  2. 运行 `good7ob pm task update <任务号> --status completed`，再用 `good7ob pm task get <任务号> --json` 回读确认。
+- **未完成或在等待问题的回答**：保持 `in_progress`（或第 3 步已置为 `blocked`），用 `good7ob pm activity post --task <任务号> --type NOTE --summary "<已完成什么、卡在哪、下一步>"` 记录（500 字内）。不得为了结束而改状态。
+
+## 6. 工作日志（用命令行创建）
+
+用 `good7ob log save` 创建一条工作日志，不要写 `.claude/last-task.json`（结束 hook 看到这个文件会再写一条，造成重复）：
+
+```
+good7ob log save --summary "<做了什么，500 字内>" --agent claude-code --output "<提交号、产出路径或项目目录>" --project-id <projectId> --task-id <任务号> --task-type <feature|bugfix|refactor|docs|analysis|other> --status <success|failed|pending> --result <completed|partial|failed> --model <当前模型号> --remark "<验证情况、遗留事项>" --json
+```
+
+- 做完：`--status success --result completed`；未完成或在等待回答：`--status pending --result partial`；失败：`--status failed --result failed`，并加 `--error "<原因>"`。
+- `--remark` 里必须写验证情况：带了 `--verify` 写验证的命令与结果；没带写「未验证（未指定 --verify）」；有创建过问题的写上问题编号。
+- 耗时：在 `.claude/trace/` 里找最近修改、且 `refs` 含本任务号的 `*.summary.json`，用它的 `duration_s × 1000` 作为 `--duration`；找不到就不传，不要估算。
+- 创建后用返回的记录号运行 `good7ob log get <记录号> --json` 回读，确认任务号、状态、结果与上面一致。创建失败：原样报告错误，不要重试写第二条。
+
+## 7. 汇报（中文）
+
+输出这些，缺的写「无」：任务号与名称、最终状态（回读到的）、做了什么（3 句内）、验证情况（做了什么、或「未验证」）、创建的问题编号、工作日志记录号、遗留事项。起止时间写「由采集记录，见 `/gjob-rpt`」，不要自己写。
+
+## 规则
+
+- 不得为了完成命令而改动任务描述、优先级、负责人。
+- 需要确认的事一律创建问题，不在对话里发问，也不自行决定。
+- 回读失败、状态不符、命令报错：原样报告错误，不要换别的办法绕过；认证失效（含「未登录或凭证已失效」）时停止，不要重试。
+- 只汇报真实发生的结果，不编造测试通过、提交号或链接。
+- 汇报用中文；代码、提交信息、PR 按仓库惯例。
