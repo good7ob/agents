@@ -6,7 +6,7 @@ allowed-tools: Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git b
 
 # gjob-pr
 
-用途：把当前仓库里的改动，本地验证后提交到新分支、推送并开 PR。**不合并**；合并用 `/gjob-merge`。
+用途：把当前仓库里的改动，本地验证后提交到新分支、推送并开 PR。**不合并**；合并用 `/gjob-pr-merge`。
 参数：`$ARGUMENTS` 是一段提示词，全部可省略：关联的任务号（`#1600`、`g7b #1600`）、提交类型、这次改动的说明、`跳过验证`。没写的从改动本身推断，推断不出来的不要编。
 写平台：是（GitHub：分支、提交、PR）。依赖：`git`、`gh`；规则见仓库 `CLAUDE.md` 与 `~/.claude/rules/common/git-workflow.md`（prd-0121 FP-9）。
 背景：本组织已关闭 GitHub Actions，**没有 CI**，PR 合并前的质量只能靠本地验证，所以本命令默认做验证。
@@ -59,7 +59,7 @@ allowed-tools: Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git b
 
 ## 8. 汇报（中文）
 
-PR 链接、基线分支、提交号、验证结果（命令与结果）、没验证到的部分、没提交的改动、疑似问题。最后提示：合并用 `/gjob-merge <PR 号>`。
+PR 链接、基线分支、提交号、验证结果（命令与结果）、没验证到的部分、没提交的改动、疑似问题。最后提示：合并用 `/gjob-pr-merge <PR 号>`。
 
 ## 规则
 
