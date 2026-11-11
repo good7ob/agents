@@ -1,7 +1,7 @@
 ---
 description: 执行单个 g7b 任务：开始、实施、收尾，并用命令行创建工作日志。后面直接写任务号，可附一句补充要求，如 /gjob-exc-task 1583 先只做后端部分；要验证时加 --verify
 argument-hint: "<任务号> [补充要求] [--verify]"
-allowed-tools: Bash(good7ob pm task get:*), Bash(good7ob pm task list:*), Bash(good7ob pm task update:*), Bash(good7ob pm activity post:*), Bash(good7ob question create:*), Bash(good7ob log save:*), Bash(good7ob log get:*), Bash(good7ob whoami:*)
+allowed-tools: Bash(good7ob pm task get:*), Bash(good7ob pm task list:*), Bash(good7ob pm task update:*), Bash(good7ob pm task requirement-check:*), Bash(good7ob pm task requirement-ack:*), Bash(good7ob pm project get:*), Bash(good7ob cache pull:*), Bash(good7ob pm activity post:*), Bash(good7ob question create:*), Bash(good7ob log save:*), Bash(good7ob log get:*), Bash(good7ob whoami:*)
 ---
 
 # gjob-exc-task
@@ -27,7 +27,16 @@ allowed-tools: Bash(good7ob pm task get:*), Bash(good7ob pm task list:*), Bash(g
 2. 只看这些字段：`name`、`status`、`description`、`projectId`、`parentTaskId`、`executorType`。
 3. `description` 以回读结果为准；如果看起来被截断（句子在中间结束），按第 3 步的方式创建问题确认缺失的部分，不要补全。
 4. 状态已是 `completed` 或 `cancelled`：创建问题询问是否真的要重新执行（见第 3 步的创建方式），不要直接动手。
-5. 找子任务：运行 `good7ob pm task list <projectId> --json`，筛出 `parentTaskId` 等于本任务的。命令行看不到任务依赖关系，必须如实说明「依赖未核对」，不要假设没有依赖。
+5. 找子任务：运行 `good7ob pm task list <projectId> --json`，筛出 `parentTaskId` 等于本任务的。再运行 `good7ob pm task dep list <任务号> --json` 看依赖：`blockingCount` 大于 0 说明还有前置任务没完成，如实报告并按第 3 步创建问题确认是否仍要开始，不要自行开始；命令不存在或调用失败时，如实说明「依赖未核对」，不要假设没有依赖。
+
+6. **核对需求有没有变化**（任务建好之后，PRD 可能已经改了）：
+   1. 先刷新本地缓存：`good7ob pm project get <projectId> --json` 取 `productId`（为空就跳过这一小步），再运行 `good7ob cache pull --product <productId> --only prd,tasks`（增量，很快）。缓存可能是旧的，所以开工前必须先拉，之后读 PRD 以缓存里的为准。
+   2. 运行 `good7ob pm task requirement-check <任务号> --json`，看退出码：`0` 需求一致，继续第 2 步；`3` 需求已变更；`4` 需求已被移除；`5` 任务没有需求来源行，无法判断；其他（含 `1`）是命令出错，原样报告，停止。
+   3. 退出码不是 `0`：**停下，不要进入第 2 步，不要改状态**。汇报：各来源 PRD 的记录版本 → 当前版本、`changedNote` / `removedNote` 里的需求编号。等使用者决定：
+      - 「按新版继续」：运行 `good7ob pm task requirement-ack <任务号> --rebase`（任务没有来源行时去掉 `--rebase`），再继续；
+      - 「改任务」或没有明确回复：停止，任务保持原样，由使用者先改任务或 PRD。
+      退出码 `5` 时，使用者也可以给出 PRD 编号，用 `good7ob pm task update <任务号> --prd <PRD 编号>` 补上来源后重新核对；明确说「不核对，直接做」才继续，并在工作日志备注里写「无需求来源，未核对」。
+   4. 不要自己决定「变化不大，继续做」。
 
 ## 2. 开始
 
@@ -72,7 +81,7 @@ good7ob log save --summary "<做了什么，500 字内>" --agent claude-code --o
 ```
 
 - 做完：`--status success --result completed`；未完成或在等待回答：`--status pending --result partial`；失败：`--status failed --result failed`，并加 `--error "<原因>"`。
-- `--remark` 里必须写验证情况：带了 `--verify` 写验证的命令与结果；没带写「未验证（未指定 --verify）」；有创建过问题的写上问题编号。
+- `--remark` 里必须写需求核对结果（一致 / 使用者决定按新版继续 / 无需求来源未核对）和验证情况：带了 `--verify` 写验证的命令与结果；没带写「未验证（未指定 --verify）」；有创建过问题的写上问题编号。
 - 耗时：在 `.claude/trace/` 里找最近修改、且 `refs` 含本任务号的 `*.summary.json`，用它的 `duration_s × 1000` 作为 `--duration`；找不到就不传，不要估算。
 - 创建后用返回的记录号运行 `good7ob log get <记录号> --json` 回读，确认任务号、状态、结果与上面一致。创建失败：原样报告错误，不要重试写第二条。
 
@@ -82,7 +91,7 @@ good7ob log save --summary "<做了什么，500 字内>" --agent claude-code --o
 
 ## 规则
 
-- 不得为了完成命令而改动任务描述、优先级、负责人。
+- 不得为了完成命令而改动任务描述、优先级、负责人。唯一例外：使用者明确决定「按新版继续」或补需求来源后，由 `requirement-ack --rebase` / `update --prd` 更新描述里的「需求来源」行。
 - 需要确认的事一律创建问题，不在对话里发问，也不自行决定。
 - 回读失败、状态不符、命令报错：原样报告错误，不要换别的办法绕过；认证失效（含「未登录或凭证已失效」）时停止，不要重试。
 - 只汇报真实发生的结果，不编造测试通过、提交号或链接。
