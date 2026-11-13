@@ -1,7 +1,7 @@
 ---
 description: 创建任务包：一个父任务（总跟踪）+ 若干子任务。先给方案，确认后才创建。后面直接写要做的事和子任务，如 /gjob-new-pkg good7ob 项目，front-admin 缺口补齐：1. 修登录 403（P0）2. 平台配置补 5 页（P1）
 argument-hint: "<在哪个项目、任务包名称，以及子任务清单；也可 --from <文件>>"
-allowed-tools: Bash(good7ob pm task create:*), Bash(good7ob pm task get:*), Bash(good7ob pm task list:*), Bash(good7ob pm project get:*), Bash(good7ob pm project list:*), Read
+allowed-tools: Bash(good7ob pm task create:*), Bash(good7ob pm task get:*), Bash(good7ob pm task list:*), Bash(good7ob pm project get:*), Bash(good7ob pm project list:*), Bash(good7ob template org:*), Bash(good7ob template get:*), Read
 ---
 
 # gjob-new-pkg
@@ -24,6 +24,7 @@ allowed-tools: Bash(good7ob pm task create:*), Bash(good7ob pm task get:*), Bash
 2. 运行 `good7ob pm task list <项目号> --json`，在同一项目、未删除的任务里找：
    - 与任务包标题相同或互相包含的父任务：列出任务号、名称、已有子任务数，**停止**，请使用者决定（改用已有任务包，还是确实要新建）。
    - 子任务标题与已有任务重复的：记下来，在第 3 步的方案里标出。
+3. 找组织的写法规范模板：取 `pm project get` 返回的 `orgId`，查法、按名称找「任务写法规范」、找不到时的兜底规则，**与 `/gjob-new-task` 第 3.1 节完全相同**。找到就以模板为准；没找到，在方案里写明「未找到组织任务写法规范模板，按兜底规则写」，不要停止，也不要自己去建模板。
 
 ## 2. 子任务清单
 
@@ -33,8 +34,8 @@ allowed-tools: Bash(good7ob pm task create:*), Bash(good7ob pm task get:*), Bash
 |---|---|
 | 序号 | 清单里的顺序，从 1 开始 |
 | 优先级 | `P0` / `P1` / `P2`，对应命令行的 `high` / `medium` / `low`；没写按 `P1` |
-| 标题 | 不含前缀；创建时拼成 `[<标签>-<优先级>-<序号>] <标题>` |
-| 描述 | 使用者给的说明，800 字内 |
+| 标题 | 不含前缀；创建时拼成 `[<标签>-<优先级>-<序号>] <标题>`。`<标题>` 按 `/gjob-new-task` 第 3.2 节写：「动作+对象」≤30 字，动作用规定的词，不写类名、字段名、接口路径；**不要再加 [模块] 方括号**，避免和前缀重复。一项里并列了多件事：在方案里建议拆成几项，等使用者决定，不自行拆 |
+| 描述 | 使用者给的说明，800 字内；有内容时按「背景 / 目标 / 验收标准 / 不做什么 / 关联需求」排列（以模板为准），没有内容的段落整段省略，不编造 |
 | 依赖 | 依赖的子任务序号，可空 |
 | 需求来源 | 依据的 PRD 编号（`prd-0004`），可空；清单文件里写成 `PRD:prd-0004`。使用者没给就不要猜，方案里写「无需求来源」 |
 
@@ -50,6 +51,7 @@ allowed-tools: Bash(good7ob pm task create:*), Bash(good7ob pm task get:*), Bash
 
 - 父任务：名称（任务包标题）、项目、描述（目标 + 子任务数 + P0/P1/P2 各几个）。
 - 子任务表：序号 | 标题（含前缀）| 优先级 | 描述要点 | 依赖 | 需求来源（没有写「无需求来源」）| 是否疑似重复。
+- 标题写法：写明依据（组织任务写法规范模板 #号 / 兜底规则）；使用者原标题被改写的，逐条列出「原标题 → 实际标题」，建议拆分的列出拆法。父任务（任务包标题）同样 ≤30 字、不含类名。这些都要使用者一并确认。
 - 创建顺序：被依赖的先创建。说明：依赖会用 `good7ob pm task dep add` 在平台上建立（见第 4 步），同时仍写进子任务描述（`依赖：#<任务号>`）作备注。先运行 `good7ob pm task dep --help` 确认命令存在；不存在（命令行版本太旧）就只写描述，并在方案里说明「本次不会建立平台依赖关系」。
 - 将要创建的任务总数。
 
