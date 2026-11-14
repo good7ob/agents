@@ -11,7 +11,7 @@ allowed-tools: Bash(good7ob log list:*), Bash(good7ob log get:*), Bash(TZ=Asia/T
 - 今天 / `today`：今天（日本时间）。
 - 本周 / 这周 / 最近一周 / `week`：含今天在内的最近 7 个日本时间日。
 - 某一天：`2026-10-12`、`10月12日`、`昨天`。
-- 某个任务：`任务 1583`、`#1583`、`task 1583`，取这个任务的全部记录，不限日期。
+- 某个任务：`任务 1583`、`#1583`、`task 1583`，子任务写展示号（`任务 1600-3`），取这个任务的全部记录，不限日期。
 - `--file`：把报告同时写入 `.claude/gjob/report/<报告日期>.md`（用 Write 工具）；不带则只在对话里输出，不写文件。
 写平台：否。依赖：`good7ob log list`；本机采集目录 `.claude/trace/`（由 `trace.sh` 写入，prd-0121 FP-6）。
 
@@ -26,7 +26,7 @@ allowed-tools: Bash(good7ob log list:*), Bash(good7ob log get:*), Bash(TZ=Asia/T
 1. **`--end-date` 不包含结束那一天**，要包含某天就把结束日期写成后一天。
 2. **过滤按 UTC 日**，而日志时间是 UTC（`+00:00`）。日本时间的一天（D 00:00～24:00）对应 UTC 的前一天 15:00 到当天 15:00，所以查日本日期 D，开始日期写 `D 前一天`，结束日期写 `D 后一天`（因为不含结束日），再在本地按日本时间筛出 D 当天的。
 
-命令：`good7ob log list --start-date <开始> --end-date <结束> --limit 100 --page <页> --json`；`task <任务号>` 时用 `--task-id <任务号> --limit 100 --page <页> --json`，不带日期。
+命令：`good7ob log list --start-date <开始> --end-date <结束> --limit 100 --page <页> --json`；`task <任务号>` 时用 `--task-id <任务号> --limit 100 --page <页> --json`，不带日期。`--task-id` 只认内部编号：写成 `任务 1600-3` 的，先运行 `good7ob pm task get 1600-3 --project <项目号> --json`（范围规则同 `/gjob-exc-task` 第 0 步 2.1），取 `id` 用于 `--task-id`；命令行不认识这个写法就停止。
 - 返回里的 `records`（或 `items`）是日志，`total` 是总数。一页不够时继续翻页，直到取满 `total` 条或某页不足 100 条；最多翻 10 页，超过了就在报告里写「已达页数上限，结果不完整」。
 - 本机用 `completedAt`（没有则 `createdAt`）加 9 小时换成日本时间，再按日期筛选。
 - 未登录或凭证失效（含「未登录或凭证已失效」）：说明需要先登录，停止，不要重试。
@@ -40,7 +40,7 @@ allowed-tools: Bash(good7ob log list:*), Bash(good7ob log get:*), Bash(TZ=Asia/T
 
 每个任务一行，按结束时间升序，列：**任务号 | 开始 | 结束 | 耗时 | 概要 | 结果**。
 
-- 任务号：日志的 `taskId`；为空的归到「无任务号」一组，逐条列出。
+- 任务号：写展示号——日志的 `taskId` 是内部编号，对每个不同的 `taskId` 运行 `good7ob pm task get <taskId> --json` 取 `displayNo`（子任务是「父任务号-序号」，顶层任务是任务号），取不到写 `#<taskId>`；`taskId` 为空的归到「无任务号」一组，逐条列出。
 - 开始：日志的 `startedAt`；空写「—」。**不要用 `createdAt` 顶替。**
 - 结束：日志的 `completedAt`，日本时间 `MM-DD HH:mm`。
 - 耗时：`durationMs` 换算成分钟（不足 1 分钟写「<1 分」）；空写「—」。**空不是 0，不要补算，不要估算。**
