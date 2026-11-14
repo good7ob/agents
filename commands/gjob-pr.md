@@ -7,7 +7,7 @@ allowed-tools: Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git b
 # gjob-pr
 
 用途：把当前仓库里的改动，本地验证后提交到新分支、推送并开 PR。**不合并**；合并用 `/gjob-pr-merge`。
-参数：`$ARGUMENTS` 是一段提示词，全部可省略：关联的任务号（`#1600`、`g7b #1600`）、提交类型、这次改动的说明、`跳过验证`。没写的从改动本身推断，推断不出来的不要编。
+参数：`$ARGUMENTS` 是一段提示词，全部可省略：关联的任务号（`#1600`、`g7b #1600`；子任务写「#1600 子任务 3」，给的是 `1600-3` 就改写成这样）、提交类型、这次改动的说明、`跳过验证`。没写的从改动本身推断，推断不出来的不要编。
 写平台：是（GitHub：分支、提交、PR）。依赖：`git`、`gh`；规则见仓库 `CLAUDE.md` 与 `~/.claude/rules/common/git-workflow.md`（prd-0121 FP-9）。
 背景：本组织已关闭 GitHub Actions，**没有 CI**，PR 合并前的质量只能靠本地验证，所以本命令默认做验证。
 
@@ -24,7 +24,7 @@ allowed-tools: Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git b
 
 ## 3. 分支
 
-- 当前就在基线分支（`main` / `dev`）上：先 `git switch -c <分支名>`，**不要直接提交到基线分支**。分支名用 `<类型>/<任务号或主题>`，小写英文加短横线，如 `feat/1600-org-sync-feed`。
+- 当前就在基线分支（`main` / `dev`）上：先 `git switch -c <分支名>`，**不要直接提交到基线分支**。分支名用 `<类型>/<任务号或主题>`，小写英文加短横线，如 `feat/1600-org-sync-feed`；子任务用父任务号加 `sub序号`，如 `feat/1600-sub3-org-sync-feed`。
 - 已经在功能分支上：继续用它。
 - 当前分支或工作区属于别的会话（有不是你这次产生的未提交改动）：只处理这次的，其余列出来，不要动。
 
@@ -54,7 +54,7 @@ allowed-tools: Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git b
 ## 7. 推送并开 PR
 
 1. `git push -u origin <分支>`。被拒绝：先 `git fetch` 看远程有没有新提交，原样报告，**不要 force push**。
-2. `gh pr create --base <基线> --head <分支> --title "<标题>" --body "<描述>"`。描述包含：概要；验证（跑了什么、结果）；**未验证和已知限制**；依赖（别的 PR、需要先部署的东西）；关联任务（`g7b #<号>`）；最后一行 `🤖 Generated with [Claude Code](https://claude.com/claude-code)`。
+2. `gh pr create --base <基线> --head <分支> --title "<标题>" --body "<描述>"`。描述包含：概要；验证（跑了什么、结果）；**未验证和已知限制**；依赖（别的 PR、需要先部署的东西）；关联任务（`g7b #<号>`；子任务写 `g7b #1600 子任务 3`，不单独写 `1600-3`，GitHub 不会把它识别为任务引用）；最后一行 `🤖 Generated with [Claude Code](https://claude.com/claude-code)`。
 3. 描述里不要出现没做过的验证，也不要把既有失败说成已通过。
 
 ## 8. 汇报（中文）

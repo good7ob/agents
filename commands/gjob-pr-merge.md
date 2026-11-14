@@ -28,7 +28,7 @@ allowed-tools: Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git a
 ## 1. 本地改动：验证并提交（有未提交改动才做）
 
 1. 没有未提交改动、也没有未推送的提交：说明没有可提交的内容。如果参数指定了已有 PR，直接进入第 4 步；否则停止。
-2. **不要在基线分支（`main` / `dev`）上提交**：先 `git switch -c <类型>/<任务号或主题>`，分支名小写英文加短横线，如 `feat/1600-org-sync-feed`。已经在功能分支上就继续用它。
+2. **不要在基线分支（`main` / `dev`）上提交**：先 `git switch -c <类型>/<任务号或主题>`，分支名小写英文加短横线，如 `feat/1600-org-sync-feed`；子任务用父任务号加 `sub序号`，如 `feat/1600-sub3-org-sync-feed`。已经在功能分支上就继续用它。
 3. 只暂存与本次说明相关的文件，逐个 `git add <文件>`；不用 `git add -A` / `git add .`。无关改动、未跟踪文件、`node_modules`、`dist` 列在汇报里，不提交。
 4. 发现疑似密钥（`.env`、`*.pem`、凭据文件，或内容里有密码、API Key、token）：**停止**，说明是哪个文件，不提交也不打印内容。
 5. 本地验证，只验证本次改动涉及的部分，结果要真实：
@@ -48,7 +48,7 @@ allowed-tools: Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git a
 ## 3. 建 PR（没有现成 PR 时）
 
 1. 先 `gh pr list --head <分支> --state open --json number,url`。已有 OPEN PR：复用它，不重复建。
-2. `gh pr create --base <基线> --head <分支> --title "<标题>" --body "<描述>"`。描述包含：概要；验证（跑了什么、结果）；**未验证和已知限制**；依赖（别的 PR、需要先部署的东西）；关联任务（`g7b #<号>`）；最后一行 `🤖 Generated with [Claude Code](https://claude.com/claude-code)`。
+2. `gh pr create --base <基线> --head <分支> --title "<标题>" --body "<描述>"`。描述包含：概要；验证（跑了什么、结果）；**未验证和已知限制**；依赖（别的 PR、需要先部署的东西）；关联任务（`g7b #<号>`；子任务写 `g7b #1600 子任务 3`，不单独写 `1600-3`，GitHub 不会把它识别为任务引用）；最后一行 `🤖 Generated with [Claude Code](https://claude.com/claude-code)`。
 3. 描述里不写没做过的验证；不把既有失败说成已通过。
 
 ## 4. 核对 PR（只读）
