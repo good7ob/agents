@@ -1,7 +1,7 @@
 ---
 description: 把当前改动（或指定分支）提交、建 PR 并合并；提示词里写「部署」才会部署 dev，并核对部署确实生效。如 /gjob-pr-merge 并部署，或 /gjob-pr-merge 561
 argument-hint: "<PR 号、分支或链接，缺省取当前分支> [并部署]"
-allowed-tools: Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git add:*), Bash(git commit:*), Bash(git push:*), Bash(git fetch:*), Bash(git switch:*), Bash(git branch:*), Bash(git rev-parse:*), Bash(git merge-base:*), Bash(git ls-tree:*), Bash(git worktree:*), Bash(gh pr create:*), Bash(gh pr view:*), Bash(gh pr merge:*), Bash(gh pr list:*), Bash(aws ecs describe-services:*), Bash(aws ecs list-tasks:*), Bash(aws ecs describe-tasks:*), Bash(aws ecs describe-task-definition:*), Bash(aws codepipeline get-pipeline-state:*), Bash(aws codepipeline get-pipeline-execution:*)
+allowed-tools: Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git add:*), Bash(git commit:*), Bash(git push:*), Bash(git fetch:*), Bash(git switch:*), Bash(git branch:*), Bash(git rev-parse:*), Bash(git merge-base:*), Bash(git ls-tree:*), Bash(git worktree:*), Bash(gh pr create:*), Bash(gh pr view:*), Bash(gh pr merge:*), Bash(gh pr list:*), Bash(/Users/yangjian/Documents/work/good7ob/tools/deploy/premerge-gate.sh:*), Bash(aws ecs describe-services:*), Bash(aws ecs list-tasks:*), Bash(aws ecs describe-tasks:*), Bash(aws ecs describe-task-definition:*), Bash(aws codepipeline get-pipeline-state:*), Bash(aws codepipeline get-pipeline-execution:*)
 ---
 
 # gjob-pr-merge
@@ -68,7 +68,13 @@ allowed-tools: Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git a
 
 ## 6. 合并
 
-1. `gh pr merge <号> --admin --squash`（本仓库惯例是 squash）。**不要加 `--delete-branch`**，分支清理交给 `/gjob-workspace-clean`。
+1. **`backend`、`front-web`、`front-admin` 三个仓库：必须经合并前门禁合并，不要直接敲 `gh pr merge`**（GitHub Actions 已关、Free 计划无分支保护，门禁是唯一的自动拦截；g7b #3499）：
+   `/Users/yangjian/Documents/work/good7ob/tools/deploy/premerge-gate.sh <backend|front-web|front-admin> <PR号> --merge`
+   - 它在临时 worktree 里「PR 头 + 合并最新基线」后跑检查（backend：checkstyle、架构守卫、改动相关测试；front-web / front-admin：eslint、vue-tsc、相关 vitest），全过才用 `gh pr merge --admin --squash --match-head-commit` 合并；用时数分钟到十几分钟，**放后台运行**，输出写临时文件，用 Monitor 等结果，不要 `sleep` 轮询。
+   - 退出码 `0`：门禁通过且已合并；`1`：门禁不通过（或合并失败），**不合并**，把失败的检查和日志路径原样报告，**不要改用 `gh pr merge --admin` 绕过**，也不要擅自把失败用例加进已知失败清单 `premerge-gate.known-failures.txt`；`2`：用法或环境错误，原样报告。
+   - 默认只跑相关测试；改动面大（跨模块、改公共组件、改迁移）时加 `--full`。
+   - `prd`、`database`、`wireframe`、`detailed-design-document`、`g7b-cli`、`agents`、`html` 等没有门禁，直接 `gh pr merge <号> --admin --squash`。
+   - 两种情形都**不要加 `--delete-branch`**，分支清理交给 `/gjob-workspace-clean`。
 2. 合并失败（冲突、被保护等）：原样报告，**不重试**，**不要删远程分支**（合并失败时删分支会让 PR 自动关闭且无法重开）。
 3. 合并成功后回读：`gh pr view <号> --json state,mergeCommit`，确认 `state = MERGED`，记下合并提交号。
 
