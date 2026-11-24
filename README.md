@@ -19,6 +19,8 @@ good7ob 的 Claude Code 斜杠命令，统一以 `gjob-` 开头。**命令后面
 /gjob-deploy 前端 管理端
 /gjob-prd 给 prd-0121 加一个创建问题的命令
 /gjob-checkpoint 1600 接口已合并，下一步写命令行
+/gjob-auto-work 3815
+/gjob-auto-work --time 90m 周发布检查 env=test --merge
 ```
 
 ## 命令
@@ -38,6 +40,7 @@ good7ob 的 Claude Code 斜杠命令，统一以 `gjob-` 开头。**命令后面
 | [`/gjob-exc-pkg`](commands/gjob-exc-pkg.md) | 执行任务包：先列执行顺序与可并行项，确认后才动手，逐个按单任务流程执行 | 父任务号，可附补充要求；要验证加 `--verify` |
 | [`/gjob-done`](commands/gjob-done.md) | 收尾：载入收尾技能 `done`，带任务号完成验证、提交、写工作记录 | 任务号，可附补充说明 |
 | [`/gjob-recap`](commands/gjob-recap.md) | 回顾一段时间的成果（只读）：GitHub 代码行与 PR、平台上的任务和动态 | 「昨天」「上周」「上个月」或起止日期 |
+| [`/gjob-auto-work`](commands/gjob-auto-work.md) | 限时自主循环：分解、执行、核对、留检查点，过程中不发问；执行细节取自模板或任务 | `--time` 时长（默认 2h）+ 模板名或任务号；可加 `key=值`、`--merge`、`--deploy`、`--no-verify` |
 | [`/gjob-trace`](commands/gjob-trace.md) | 核对本机采集有没有漏记，只列出不补写（只读） | 不写 = 今天；也可写「昨天」或日期 |
 | [`/gjob-workspace-clean`](commands/gjob-workspace-clean.md) | 清理已合并的本地 worktree 和远端分支 | 不写直接执行；写「演练」只列清单，也可指定仓库名 |
 | [`/gjob-checkpoint`](commands/gjob-checkpoint.md) | 把当前进展存成任务上的一条检查点，换会话、换人、隔几天都能接着做 | 任务号和补充说明，没有任务就写「无任务」 |
