@@ -1,0 +1,2 @@
+# trace.sh writes per-session events here when Claude Code runs inside this repo
+**/.claude/trace/
