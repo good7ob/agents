@@ -1,6 +1,6 @@
 # agents
 
-good7ob 的 Claude Code 斜杠命令，统一以 `gjob-` 开头。**命令后面直接写你想做的事就行**，不用记参数；缺了什么，命令会告诉你补什么。
+good7ob 的 Claude Code 斜杠命令和 skill。斜杠命令统一以 `gjob-` 开头；skill 见下文「[Skill](#skill)」。**命令后面直接写你想做的事就行**，不用记参数；缺了什么，命令会告诉你补什么。
 
 需求依据：prd-0121「gjob 命令集」。
 
@@ -69,6 +69,28 @@ good7ob 的 Claude Code 斜杠命令，统一以 `gjob-` 开头。**命令后面
 ## 安装
 
 把 `commands/` 下的文件复制到项目的 `.claude/commands/`（只在该项目用），或 `~/.claude/commands/`（所有项目用）。之后在 Claude Code 里输入 `/gjob-` 即可补全。
+
+## Skill
+
+`skills/` 下是 good7ob 发布的 Claude Code skill 副本，原件在 [g7b-cli](https://github.com/good7ob/g7b-cli) 的 `assets/skills/`。**不要在这里直接改**：先改 g7b-cli，合并后再用 `scripts/sync-skills.sh` 同步过来。
+
+| Skill | 做什么 | 规则版本 | 同步自 |
+|---|---|---|---|
+| [`good7ob-task-sync`](skills/good7ob-task-sync/SKILL.md) | 在平台任务上工作时同步任务状态：开工 `good7ob agent start`，完成 `agent end --done`，卡住 `agent end --blocked`（prd-0192「任务状态同步四层」第 1 层） | 1 | g7b-cli `12f977d` |
+
+**安装**，二选一：
+
+- **推荐**：`good7ob agent hooks install`（需要 CLI 0.6.0 及以上）。它把 skill 装到 `~/.claude/skills/good7ob-task-sync/`，同时装好会话 hook 和 git 推送 hook；CLI 或 skill 版本落后时，hook 会提示升级。
+- **手动**：把 `skills/good7ob-task-sync/` 整个目录复制到 `~/.claude/skills/`（所有项目用）或项目的 `.claude/skills/`。这样只有 skill，没有 hook；skill 里的 `agent start / end` 仍要 CLI 0.6.0 及以上。以后再运行 `agent hooks install` 会覆盖这个目录。
+
+**同步**（维护者）：
+
+```
+scripts/sync-skills.sh ../g7b-cli            # 从 g7b-cli 的 origin/main 同步
+scripts/sync-skills.sh --check ../g7b-cli    # 只比对，不一致时退出码 1
+```
+
+同步后更新上表的「同步自」，提 PR。
 
 ## 已知限制
 
