@@ -50,6 +50,7 @@ good7ob 的 Claude Code 斜杠命令和 skill。斜杠命令统一以 `gjob-` �
 ## 几个默认行为
 
 - **`/gjob-exc-task` 默认不做验证**。要验证，在后面加 `--verify`（只在文字里写「要验证」不算）。不验证时，汇报和工作日志都会写「未验证」。
+- **`/gjob-exc-task`、`/gjob-done` 做完后任务是「待验收」，不是「已完成」**：开始用 `good7ob agent start`，完成用 `agent end --done`，卡住用 `agent end --blocked`（技能 `good7ob-task-sync`）；AI 不自己把任务置为已完成，由负责人验收。改动还没推送时不发完成。
 - **执行中需要你确认的事**，会用命令行创建一个问题，而不是在对话里直接问。
 - **创建任务和任务包前会先查重**；任务包会先给方案，等你回复「确认创建」才创建。
 - **时间不用你填**：开始和结束时间由采集 hook 记录，命令不估算耗时。
@@ -61,7 +62,7 @@ good7ob 的 Claude Code 斜杠命令和 skill。斜杠命令统一以 `gjob-` �
 
 ## 前置条件
 
-1. 已安装并登录 `good7ob` 命令行，版本需包含 `good7ob sync`。用 `good7ob whoami` 确认登录状态。
+1. 已安装并登录 `good7ob` 命令行，版本需包含 `good7ob sync`。用 `good7ob whoami` 确认登录状态。`/gjob-exc-task`、`/gjob-done` 用 `agent start / end` 上报开始和结束，需要 **0.6.0** 及以上：`npm i -g https://github.com/good7ob/g7b-cli/releases/latest/download/good7ob-cli.tgz`（GitHub Release 的安装包）。
 2. `/gjob-pr`、`/gjob-pr-merge` 需要 `git` 和已登录的 `gh`；`/gjob-pr-merge`、`/gjob-deploy` 的部署还需要有权限的 `aws` 命令行和 `tools/deploy` 里的部署脚本。
 3. 人类用户同步要指定组织：`good7ob config set org-id <组织号>`（设置一次即可）。AI 员工用自己所属的组织，不需要设置。
 4. `/gjob-rpt` 的耗时来自本机采集（`.claude/trace/`）。没有挂采集 hook 时，报告只含平台工作日志，并会如实写明。
